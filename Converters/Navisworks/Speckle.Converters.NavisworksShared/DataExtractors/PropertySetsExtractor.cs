@@ -53,7 +53,9 @@ public class PropertySetsExtractor(
   private Dictionary<string, object?> ExtractItemPropertySets(NAV.ModelItem modelItem)
   {
     var propertySetDictionary = new Dictionary<string, object?>();
-    NAV.PropertyCategory? itemCategory = modelItem.PropertyCategories.FindCategoryByDisplayName("Item");
+    // BIMPROVE fork: found by its internal name, not by the display name "Item", which a localized Navisworks shows in
+    // its own language (e.g. "Элемент" in Russian).
+    NAV.PropertyCategory? itemCategory = modelItem.PropertyCategories.FindCategoryByName(NAV.PropertyCategoryNames.Item);
     if (itemCategory == null)
     {
       RecordMetrics(modelItem, 0, 0, propertySetDictionary, 0);
@@ -106,7 +108,13 @@ public class PropertySetsExtractor(
 
       if (propertySet.Count > 0)
       {
-        propertySetDictionary[SanitizePropertyName(propertyCategory.DisplayName)] = propertySet;
+        // BIMPROVE fork: the Item category is keyed "Item" in any UI language, so BasePropertyHandler moves its
+        // properties to the object's root as in an English Navisworks; the other categories keep their display names.
+        var categoryKey =
+          propertyCategory.Name == NAV.PropertyCategoryNames.Item
+            ? "Item"
+            : SanitizePropertyName(propertyCategory.DisplayName);
+        propertySetDictionary[categoryKey] = propertySet;
         extractedPropertyCount += propertySet.Count;
       }
     }
